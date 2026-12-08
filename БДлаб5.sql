@@ -34,17 +34,17 @@ BEGIN
   FROM work_executions;
 
   -- записываем результат в новую таблицу с текущей датой
-  INSERT INTO work_statistics (calc_date, total_sum, avg_cost, max_cost, min_cost, works_count)
-  VALUES (CURDATE(), v_sum, v_avg, v_max, v_min, v_count);
+  INSERT INTO work_statistics (calc_date, total_sum, avg_cost, max_cost, min_cost, works_count) --вставляет новую строку в таблицу статистики
+  VALUES (CURDATE(), v_sum, v_avg, v_max, v_min, v_count);--CURDATE-текущая дата
 
   -- просто показываем, что получилось
-  SELECT * FROM work_statistics ORDER BY calc_date DESC LIMIT 1;
+  SELECT * FROM work_statistics ORDER BY calc_date DESC LIMIT 1;--последняя добавлеая запись 
 END //
 
 DELIMITER ;
 CALL calc_work_statistics();
 
---Добавление новой работы (простая)
+--Добавление новой работы 
 
 DELIMITER //
 
@@ -204,7 +204,7 @@ DELIMITER ;
 -- Триггер 2: уменьшение счётчика при удалении работы
 DELIMITER //
 CREATE TRIGGER trg_work_count_delete
-AFTER DELETE ON work_executions
+AFTER DELETE ON work_executions --срабатывает после вставки строки в work_executions
 FOR EACH ROW
 BEGIN
   UPDATE work_counts
@@ -261,7 +261,7 @@ BEGIN
 
   OPEN cur;
 
-  read_loop: LOOP
+  read_loop: LOOP --бесконечный цикл
     FETCH cur INTO v_req, v_eq, v_date, v_desc, v_cost, v_stat;
     IF done = 1 THEN
       LEAVE read_loop;
@@ -414,7 +414,7 @@ WHERE status1 = 'выполнена';
 
 -- 2.3. Унификация категории и приоритета (первая буква заглавная)
 UPDATE raw_building_maintenance
-SET category = CONCAT(UPPER(LEFT(category, 1)), LOWER(SUBSTRING(category, 2)));
+SET category = CONCAT(UPPER(LEFT(category, 1)), LOWER(SUBSTRING(category, 2)));-- делает первую букву заглавной , а все остальыми прописыми 
 
 UPDATE raw_building_maintenance
 SET priority = CONCAT(UPPER(LEFT(priority, 1)), LOWER(SUBSTRING(priority, 2)));
@@ -484,7 +484,7 @@ WITH stats AS (
 )
 SELECT r.id, r.cost_num, s.mean_cost, s.std_cost
 FROM raw_building_maintenance r
-CROSS JOIN stats s
+CROSS JOIN stats s-- присоединяет одну строку stats ко всем строкам таблицы.
 WHERE r.cost_num IS NOT NULL
   AND ABS(r.cost_num - s.mean_cost) > 2 * s.std_cost;
 
@@ -530,8 +530,8 @@ order by quart;
 select avg(cost_num) as median_cost
 from (
     select cost_num,
-           row_number() over (order by cost_num) as rn,
-           count(*) over () as cnt
+           row_number() over (order by cost_num) as rn, --ROW_NUMBER() OVER (ORDER BY cost_num) — номер строки в отсортированном по возрастанию списке.
+           count(*) over () as cnt --COUNT(*) OVER () — общее количество строк (окно без PARTITION/ORDER = все строки)
     from raw_building_maintenance
     where cost_num is not null
 ) t
@@ -550,7 +550,7 @@ group by category;
 
 -- 6.1. ранг по стоимости
 select id, building, cost_num,
-       dense_rank() over (order by cost_num desc) as rank_by_cost
+       dense_rank() over (order by cost_num desc) as rank_by_cost --DENSE_RANK() OVER (ORDER BY cost_num DESC) — присваивает ранг по убыванию стоимости
 from raw_building_maintenance
 where cost_num is not null
 order by rank_by_cost;
